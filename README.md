@@ -147,3 +147,11 @@ buy box so a "Similar Products" carousel price is never misread as this product'
 
 Excel inputs and outputs are gitignored — this repo holds the code, not the data.
 Scrape responsibly and within each site's terms of use.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
