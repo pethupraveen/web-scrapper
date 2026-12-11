@@ -1,0 +1,13 @@
+## Summary
+
+Fixed critical bugs and improved robustness in the Flipkart web scraper:
+
+- Fixed URL endpoint from /product/p/itm to /product/p/itme
+- Split rating and reviews selectors (was using same css-146c3p1 class for both)
+- Added if __name__ == "__main__" guard so importing won't trigger scraping
+- Added input validation: file existence check, FSN_ID column verification
+- Added error handling for missing files and Excel I/O
+- Added rate limiting jitter
+- Tkinter GUI wrapped in try/except for headless environments
+
+Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
