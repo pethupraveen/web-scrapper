@@ -16,7 +16,11 @@ BATCH_SIZE = 500
 # HEADERS
 # -------------------------------
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
+    "Accept-Language": "en-IN,en;q=0.9",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Referer": "https://www.google.com/"
 }
 
 # -------------------------------
@@ -39,8 +43,10 @@ def get_product_details(pid):
 
     url = f"https://www.flipkart.com/product/p/itm?pid={pid}"
 
-    # Add a small delay to avoid hammering the server
-    time.sleep(1.5)
+    # Longer, jittered delay: Flipkart rate-limits fast repeating requests,
+    # especially from cloud hosts such as Vercel. A human-like pace avoids
+    # the 429 "Blocked by Flipkart" responses.
+    time.sleep(random.uniform(2.0, 5.0))
 
     try:
         response = requests.get(url, headers=HEADERS, timeout=15)
