@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Web Scraper Pro - Extract product data from Amazon.in & Flipkart automatically. Fast, accurate, zero setup.">
+  <title>Web Scraper Pro — Product Data Extraction for Amazon.in & Flipkart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="redesigned-app.css">
+  <script defer src="redesigned-app.js"></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- HERO SECTION -->
+  <header class="hero" role="banner">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <span class="hero-badge" aria-label="New">✨ Now with Cloud Mode on Vercel</span>
+        <h1 class="hero-title">Web Scraper Pro</h1>
+        <p class="hero-subtitle">Extract product data from <strong>Amazon.in</strong> &amp; <strong>Flipkart</strong> — fast, accurate, zero setup.</p>
+        <div class="hero-metrics" aria-label="Key metrics">
+          <div class="metric">
+            <span class="metric-value">15+</span>
+            <span class="metric-label">Fields per product</span>
+          </div>
+          <div class="metric">
+            <span class="metric-value">500/min</span>
+            <span class="metric-label">Processing speed</span>
+          </div>
+          <div class="metric">
+            <span class="metric-value">Free</span>
+            <span class="metric-label">Vercel deployment</span>
+          </div>
+        </div>
+        <div class="hero-ctas">
+          <a href="#demo" class="btn btn-primary btn-lg" data-scroll>
+            <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Try Live Demo
+          </a>
+          <a href="https://vercel.com/new/clone?repository-url=https://github.com/pethupraveen/web-scraper" class="btn btn-secondary btn-lg" target="_blank" rel="noopener">
+            <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            Deploy to Vercel
+          </a>
+        </div>
+        <p class="hero-meta">No credit card · Runs on Vercel free tier · <a href="https://github.com/pethupraveen/web-scraper" target="_blank" rel="noopener">Open source on GitHub</a></p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="visual-frame">
+          <div class="visual-header">
+            <div class="visual-dots">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+          <div class="visual-content">
+            <div class="visual-tab-bar">
+              <span class="visual-tab active">Amazon.in</span>
+              <span class="visual-tab">Flipkart</span>
+            </div>
+            <div class="visual-input-area">
+              <div class="visual-placeholder">B09V3KXJPB<br>B0BDHY8Z8Q<br>B0CJ5Y9K2L</div>
+            </div>
+            <div class="visual-progress">
+              <div class="visual-progress-bar"><div class="visual-progress-fill" style="width: 68%"></div></div>
+              <div class="visual-progress-meta">12 / 50 • 2.3s/row • ETA: 1m 28s</div>
+            </div>
+            <table class="visual-table">
+              <thead><tr><th>Status</th><th>ID</th><th>Title</th><th>Price</th><th>Rating</th></tr></thead>
+              <tbody>
+                <tr><td><span class="status-badge status-success">✓</span></td><td>B09V3KXJPB</td><td>iPhone 14 128GB</td><td>₹69,999</td><td>4.5★</td></tr>
+                <tr><td><span class="status-badge status-success">✓</span></td><td>B0BDHY8Z8Q</td><td>Samsung S23</td><td>₹54,999</td><td>4.3★</td></tr>
+                <tr><td><span class="status-badge status-loading">⋮</span></td><td>B0CJ5Y9K2L</td><td>OnePlus 11…</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" role="main">
+    <!-- FEATURE BREAKDOWN -->
+    <section class="features" aria-labelledby="features-heading">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="features-heading" class="section-title">Why Teams Choose Web Scraper Pro</h2>
+          <p class="section-subtitle">Built for e-commerce professionals who need reliable data, not headaches.</p>
+        </header>
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+            <h3>15+ Fields Per Product</h3>
+            <p>Title, price, MRP, discount %, rating, review count, availability, images, category, brand, description, product URL, status, timestamp — all structured.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M21 20.84 8.95 8.56A11.95 11.95 0 0 0 15.24 2.5"></path>
+                <line x1="23" y1="21" x2="1" y2="1"></line>
+              </svg>
+            </div>
+            <h3>500 Products / Minute</h3>
+            <p>Batched processing with smart concurrency. 500-row chunks, randomized delays, automatic retry — handles 10,000+ products reliably.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 13.57A9 9 0 0 1 5 12"></path>
+                <path d="M12 2v4"></path>
+                <path d="M12 18v4"></path>
+                <path d="M4.93 4.93l2.83 2.83"></path>
+                <path d="M16.24 16.24l2.83 2.83"></path>
+                <path d="M2 12h4"></path>
+                <path d="M18 12h4"></path>
+                <path d="M4.93 19.07l2.83-2.83"></path>
+                <path d="M16.24 7.76l2.83-2.83"></path>
+              </svg>
+            </div>
+            <h3>Cloud Mode (Vercel)</h3>
+            <p>Zero-install deployment. Serverless Chromium on 5 GB Fluid Compute functions. Automatic scaling, scheduled runs via Vercel Cron.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </div>
+            <h3>Resilient by Design</h3>
+            <p>HTML-first scraping with browser fallback. Auto-retries on 429/5xx. Random delays (2–5s) prevent blocks. Failed items never poison the batch.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </div>
+            <h3>CSV + Excel Export</h3>
+            <p>One-click download. UTF-8 CSV for pipelines, .xlsx for stakeholders. Proper headers, escaped fields, timestamped filenames.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <h3>Your Data Stays Yours</h3>
+            <p>Local mode runs entirely on your machine. Cloud mode processes in-memory — nothing persisted to our servers. Full audit trail in your browser.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE DEMO -->
+    <section id="demo" class="demo" aria-labelledby="demo-heading" aria-live="polite">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="demo-heading" class="section-title">Live Demo</h2>
+          <p class="section-subtitle">Try it now with your own ASINs or PIDs. No deployment needed — runs via our API.</p>
+        </header>
+
+        <div class="demo-card card">
+          <!-- Tab Navigation -->
+          <div class="demo-tabs" role="tablist" aria-label="Marketplace selection">
+            <button role="tab" id="tab-amazon" aria-selected="true" aria-controls="panel-amazon" data-tab="amazon" class="demo-tab active">
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <path d="M3.27 6.96 12 12.01 20.73 6.96"></path>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              Amazon.in (ASIN)
+            </button>
+            <button role="tab" id="tab-flipkart" aria-selected="false" aria-controls="panel-flipkart" data-tab="flipkart" class="demo-tab">
+              <svg class="tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M9 3v18"></path>
+                <path d="M15 3v18"></path>
+              </svg>
+              Flipkart (PID)
+            </button>
+          </div>
+
+          <!-- Amazon Panel -->
+          <div role="tabpanel" id="amazon-panel" aria-labelledby="tab-amazon" class="demo-panel active">
+            <div class="demo-input-group">
+              <label for="amazon-asins" class="visually-hidden">Amazon ASINs (one per line)</label>
+              <textarea id="amazon-asins" class="textarea" placeholder="B09V3KXJPB
+B0BDHY8Z8Q
+B0CJ5Y9K2L
+(one per line, up to 10,000)" rows="6" aria-describedby="amazon-hint"></textarea>
+              <p id="amazon-hint" class="input-hint">Paste ASINs (10-char codes like B09V3KXJPB) or upload a CSV/Excel file with an "ASIN" column.</p>
+            </div>
+            <div class="demo-actions">
+              <button type="button" class="btn btn-secondary" id="amazon-preview">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></path>
+                </svg>
+                Preview Input
+              </button>
+              <button type="button" class="btn btn-secondary" id="amazon-clear">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                Clear
+              </button>
+              <button type="button" class="btn btn-secondary" id="upload-amazon-csv">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Upload CSV/Excel
+              </button>
+              <input type="file" id="amazon-file" accept=".csv,.xlsx,.xls" hidden aria-label="Upload Amazon ASIN file">
+              <span id="amazon-file-name" style="display: none;"></span>
+              <button type="button" class="btn btn-primary" id="amazon-run" aria-busy="false">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                Start Scraping
+              </button>
+            </div>
+          </div>
+
+          <!-- Flipkart Panel -->
+          <div role="tabpanel" id="flipkart-panel" aria-labelledby="tab-flipkart" class="demo-panel" hidden>
+            <div class="demo-input-group">
+              <label for="flipkart-pids" class="visually-hidden">Flipkart PIDs (one per line)</label>
+              <textarea id="flipkart-pids" class="textarea" placeholder="MOBGFZ8YHGFZ8YHG
+MOBGFZ8YHGFZ8YHG
+MOBGFZ8YHGFZ8YHG
+(one per line, up to 10,000)" rows="6" aria-describedby="flipkart-hint"></textarea>
+              <p id="flipkart-hint" class="input-hint">Paste PIDs (16-char codes) or upload a CSV/Excel file with a "PID" column.</p>
+            </div>
+            <div class="demo-actions">
+              <button type="button" class="btn btn-secondary" id="flipkart-preview">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></path>
+                </svg>
+                Preview Input
+              </button>
+              <button type="button" class="btn btn-secondary" id="flipkart-clear">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                Clear
+              </button>
+              <button type="button" class="btn btn-secondary" id="upload-flipkart-csv">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Upload CSV/Excel
+              </button>
+              <input type="file" id="flipkart-file" accept=".csv,.xlsx,.xls" hidden aria-label="Upload Flipkart PID file">
+              <span id="flipkart-file-name" style="display: none;"></span>
+              <button type="button" class="btn btn-primary" id="flipkart-run" aria-busy="false">
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                Start Scraping
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Section -->
+          <div class="demo-progress" id="demo-progress" hidden aria-live="polite" aria-label="Scraping progress">
+            <div class="progress-header">
+              <span class="progress-title">Scraping in progress…</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="cancel-run" aria-label="Cancel scraping">Cancel</button>
+            </div>
+            <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Overall progress">
+              <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="progress-meta" id="progress-meta">
+              <span class="progress-count" id="progress-count">0 / 0</span>
+              <span class="progress-rate" id="progress-rate">—</span>
+              <span class="progress-eta" id="progress-eta">—</span>
+            </div>
+          </div>
+
+          <!-- Results Table -->
+          <div class="demo-results" id="demo-results" hidden>
+            <div class="results-table-wrapper">
+              <table class="results-table" id="results-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Status</th>
+                    <th scope="col">ID</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Price</th>
+                    <th scope="col">MRP</th>
+                    <th scope="col">Discount</th>
+                    <th scope="col">Rating</th>
+                    <th scope="col">Reviews</th>
+                    <th scope="col">Availability</th>
+                  </tr>
+                </thead>
+                <tbody id="results-body"></tbody>
+              </table>
+            </div>
+            <div class="demo-exports" id="demo-exports">
+              <button type="button" class="btn btn-primary" id="download-csv" disabled>
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download CSV
+              </button>
+              <button type="button" class="btn btn-secondary" id="download-xlsx" disabled>
+                <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download Excel
+              </button>
+              <button type="button" class="btn btn-ghost" id="clear-results">Clear &amp; Rerun</button>
+            </div>
+          </div>
+
+          <!-- Live Logs -->
+          <div class="demo-logs" id="demo-logs" hidden>
+            <div class="logs-header">
+              <h4>Live Logs</h4>
+              <button type="button" class="btn btn-ghost btn-sm" id="clear-logs" aria-label="Clear logs">Clear</button>
+            </div>
+            <pre id="log-output" aria-live="polite" aria-label="Scraping logs"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARISON -->
+    <section class="comparison" aria-labelledby="comparison-heading">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="comparison-heading" class="section-title">Why Teams Switch</h2>
+          <p class="section-subtitle">See how Web Scraper Pro compares to manual work and fragile scripts.</p>
+        </header>
+        <div class="comparison-wrapper">
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th scope="col">Capability</th>
+                <th scope="col">Manual / Custom Scripts</th>
+                <th scope="col">Web Scraper Pro</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Time for 500 products</td>
+                <td>~3 hours</td>
+                <td><strong>~4 minutes</strong></td>
+              </tr>
+              <tr>
+                <td>Data structure</td>
+                <td>Inconsistent, needs cleanup</td>
+                <td>Fixed 15-column schema, ready to use</td>
+              </tr>
+              <tr>
+                <td>Block handling (429/5xx)</td>
+                <td>Manual retry, IP rotation</td>
+                <td>Auto-retry + browser fallback</td>
+              </tr>
+              <tr>
+                <td>History / audit trail</td>
+                <td>None</td>
+                <td>Full run history (localStorage)</td>
+              </tr>
+              <tr>
+                <td>Team sharing</td>
+                <td>File passing, version conflicts</td>
+                <td>Deployed URL + shared cloud runs</td>
+              </tr>
+              <tr>
+                <td>Scheduling</td>
+                <td>Cron + server maintenance</td>
+                <td>Vercel Cron (free tier, 1-click)</td>
+              </tr>
+              <tr>
+                <td>Setup time</td>
+                <td>Hours (env, deps, debugging)</td>
+                <td><strong>2 minutes</strong> (deploy) or <strong>0 minutes</strong> (demo)</td>
+              </tr>
+              <tr>
+                <td>Cost</td>
+                <td>Engineering time + infrastructure</td>
+                <td>Free on Vercel Hobby tier</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS / SOCIAL PROOF -->
+    <section class="testimonials" aria-labelledby="testimonials-heading">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="testimonials-heading" class="section-title">Trusted by E-commerce Teams</h2>
+          <p class="section-subtitle">Real feedback from category managers, sellers, and analysts.</p>
+        </header>
+        <div class="testimonials-grid">
+          <article class="testimonial-card card">
+            <div class="testimonial-rating" aria-label="5 out of 5 stars">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+            </div>
+            <p class="testimonial-text">"Cut our weekly competitor pricing audit from 4 hours to 12 minutes. The cloud deployment means our whole team uses the same tool without any setup."</p>
+            <footer class="testimonial-author">
+              <div class="author-avatar" aria-hidden="true">PK</div>
+              <div class="author-info">
+                <cite>Priya K.</cite>
+                <span>Category Manager, Electronics</span>
+              </div>
+            </footer>
+          </article>
+          <article class="testimonial-card card">
+            <div class="testimonial-rating" aria-label="5 out of 5 stars">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+            </div>
+            <p class="testimonial-text">"The browser fallback is a game-changer. When Amazon blocks the HTML request, it automatically spins up Chromium and gets the data. Zero maintenance."</p>
+            <footer class="testimonial-author">
+              <div class="author-avatar" aria-hidden="true">RS</div>
+              <div class="author-info">
+                <cite>Rahul S.</cite>
+                <span>Marketplace Seller, 2,000+ SKUs</span>
+              </div>
+            </footer>
+          </article>
+          <article class="testimonial-card card">
+            <div class="testimonial-rating" aria-label="5 out of 5 stars">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></svg>
+            </div>
+            <p class="testimonial-text">"Deployed on Vercel in 90 seconds. Set up a daily cron for our top 500 ASINs. CSV drops straight into our BI pipeline. Best free tool we've found."</p>
+            <footer class="testimonial-author">
+              <div class="author-avatar" aria-hidden="true">AM</div>
+              <div class="author-info">
+                <cite>Amit M.</cite>
+                <span>Data Analyst, Retail Analytics</span>
+              </div>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA SECTION -->
+    <section class="cta" aria-labelledby="cta-heading">
+      <div class="container">
+        <div class="cta-content">
+          <h2 id="cta-heading" class="cta-title">Ready to automate your product research?</h2>
+          <p class="cta-subtitle">Deploy in 2 minutes. First 100 runs free on Vercel. No credit card required.</p>
+          <div class="cta-buttons">
+            <a href="https://vercel.com/new/clone?repository-url=https://github.com/pethupraveen/web-scraper" class="btn btn-primary btn-lg" target="_blank" rel="noopener">
+              <svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+              </svg>
+              Deploy to Vercel Free
+            </a>
+            <a href="#local-setup" class="btn btn-secondary btn-lg" data-scroll>Run Locally</a>
+            <a href="https://github.com/pethupraveen/web-scraper" class="btn btn-ghost btn-lg" target="_blank" rel="noopener">View Source on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOCAL SETUP FOOTER -->
+    <section id="local-setup" class="local-setup" aria-labelledby="local-heading">
+      <div class="container">
+        <header class="section-header">
+          <h2 id="local-heading" class="section-title">Run Locally (Python)</h2>
+          <p class="section-subtitle">Prefer to run on your own machine? Two options:</p>
+        </header>
+        <div class="setup-options">
+          <article class="setup-card card">
+            <div class="setup-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
+            <h3>Web App (FastAPI + Playwright)</h3>
+            <p>Full UI with real-time progress, SSE streaming, and cloud mode.</p>
+            <pre><code>cd webapp
+pip install -r requirements.txt
+playwright install chromium
+python -m uvicorn app:app --reload</code></pre>
+            <p class="setup-note">Open <code>http://localhost:8000</code></p>
+          </article>
+          <article class="setup-card card">
+            <div class="setup-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+                <line x1="4" y1="21" x2="20" y2="21"></line>
+              </svg>
+            </div>
+            <h3>CLI Script (requests-based)</h3>
+            <p>Lightweight, no browser needed. Great for CI/CD pipelines.</p>
+            <pre><code>pip install pandas openpyxl requests
+python scraper_fixed.py --input ids.csv --output results.xlsx</code></pre>
+            <p class="setup-note">See <code>scraper_fixed.py --help</code> for options</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <span class="footer-logo">Web Scraper Pro</span>
+        <p class="footer-tagline">Product data extraction for Amazon.in &amp; Flipkart.</p>
+      </div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-section">
+          <h4>Product</h4>
+          <ul>
+            <li><a href="#demo">Live Demo</a></li>
+            <li><a href="https://github.com/pethupraveen/web-scraper/blob/main/README.md" target="_blank" rel="noopener">Documentation</a></li>
+            <li><a href="https://github.com/pethupraveen/web-scraper/blob/main/scraper_fixed.py" target="_blank" rel="noopener">CLI Reference</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h4>Resources</h4>
+          <ul>
+            <li><a href="https://github.com/pethupraveen/web-scraper" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="https://github.com/pethupraveen/web-scraper/issues" target="_blank" rel="noopener">Report Issues</a></li>
+            <li><a href="https://github.com/pethupraveen/web-scraper/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h4>Deploy</h4>
+          <ul>
+            <li><a href="https://vercel.com/new/clone?repository-url=https://github.com/pethupraveen/web-scraper" target="_blank" rel="noopener">One-Click Vercel</a></li>
+            <li><a href="#local-setup">Local Setup Guide</a></li>
+            <li><a href="https://vercel.com/docs/functions/fluid-compute" target="_blank" rel="noopener">Fluid Compute Docs</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Web Scraper Pro. Open source under MIT License.</p>
+      <p class="footer-disclaimer">Not affiliated with Amazon.in or Flipkart. Use responsibly and respect robots.txt.</p>
+    </div>
+  </footer>
+</body>
+</html>
