@@ -53,6 +53,7 @@
     elements.progressRate = document.getElementById('progress-rate');
     elements.progressETA = document.getElementById('progress-eta');
     elements.cancelBtn = document.getElementById('cancel-run');
+    elements.progressTitle = document.querySelector('.progress-title');
 
     // Results
     elements.resultsSection = document.getElementById('demo-results');
@@ -625,6 +626,12 @@
     }
 
     if (clearBtn) clearBtn.disabled = running;
+
+    if (elements.cancelBtn) elements.cancelBtn.hidden = !running;
+    if (elements.progressTitle) {
+      elements.progressTitle.textContent = running ? 'Scraping in progress…'
+        : state.cancelled ? 'Scrape cancelled' : 'Scrape finished';
+    }
 
     // Disable other tab's run button too
     const otherRunBtn = state.activeTab === 'amazon' ? elements.flipkartRunBtn : elements.amazonRunBtn;
