@@ -12,12 +12,11 @@
   // ==========================================================================
   const state = {
     activeTab: 'amazon',
-    jobId: null,
-    eventSource: null,
+    kind: 'amazon',
+    cancelled: false,
     isRunning: false,
     results: [],
-    logs: [],
-    history: []
+    logs: []
   };
 
   // ==========================================================================
@@ -50,29 +49,26 @@
     // Progress
     elements.progressSection = document.getElementById('demo-progress');
     elements.progressBar = document.getElementById('progress-fill');
-    elements.progressText = document.getElementById('progress-text');
-    elements.progressCompleted = document.getElementById('progress-completed');
-    elements.progressTotal = document.getElementById('progress-total');
-    elements.progressSpeed = document.getElementById('progress-speed');
+    elements.progressCount = document.getElementById('progress-count');
+    elements.progressRate = document.getElementById('progress-rate');
     elements.progressETA = document.getElementById('progress-eta');
+    elements.cancelBtn = document.getElementById('cancel-run');
 
     // Results
     elements.resultsSection = document.getElementById('demo-results');
-    elements.resultsTableBody = document.getElementById('results-tbody');
-    elements.resultsCount = document.getElementById('results-count');
-    elements.exportCsvBtn = document.getElementById('export-csv');
-    elements.exportExcelBtn = document.getElementById('export-excel');
-    elements.exportJsonBtn = document.getElementById('export-json');
+    elements.resultsTableBody = document.getElementById('results-body');
+    elements.exportCsvBtn = document.getElementById('download-csv');
+    elements.exportExcelBtn = document.getElementById('download-xlsx');
+    elements.clearResultsBtn = document.getElementById('clear-results');
 
     // Logs
     elements.logsSection = document.getElementById('demo-logs');
     elements.logOutput = document.getElementById('log-output');
     elements.clearLogsBtn = document.getElementById('clear-logs');
-    elements.downloadLogsBtn = document.getElementById('download-logs');
 
-    // History
-    elements.historyList = document.getElementById('history-list');
-    elements.clearHistoryBtn = document.getElementById('clear-history');
+    // Upload triggers
+    elements.amazonUploadBtn = document.getElementById('upload-amazon-csv');
+    elements.flipkartUploadBtn = document.getElementById('upload-flipkart-csv');
   }
 
   // ==========================================================================
@@ -94,7 +90,8 @@
       else if (key.startsWith('on')) el.addEventListener(key.slice(2).toLowerCase(), value);
       else el.setAttribute(key, value);
     });
-    children.forEach(child => {
+    const list = Array.isArray(children) ? children : [children];
+    list.forEach(child => {
       if (typeof child === 'string') el.appendChild(document.createTextNode(child));
       else if (child instanceof Node) el.appendChild(child);
     });
@@ -193,11 +190,14 @@
   // ==========================================================================
   function initFileInputs() {
     const fileInputs = [
-      { input: elements.amazonFileInput, nameEl: elements.amazonFileName, textarea: elements.amazonTextarea },
-      { input: elements.flipkartFileInput, nameEl: elements.flipkartFileName, textarea: elements.flipkartTextarea }
+      { input: elements.amazonFileInput, nameEl: elements.amazonFileName, textarea: elements.amazonTextarea,
+        kind: 'amazon', trigger: elements.amazonUploadBtn },
+      { input: elements.flipkartFileInput, nameEl: elements.flipkartFileName, textarea: elements.flipkartTextarea,
+        kind: 'flipkart_pid', trigger: elements.flipkartUploadBtn }
     ];
 
-    fileInputs.forEach(({ input, nameEl, textarea }) => {
+    fileInputs.forEach(({ input, nameEl, textarea, kind, trigger }) => {
+      trigger?.addEventListener('click', () => input?.click());
       if (!input || !nameEl) return;
 
       input.addEventListener('change', async (e) => {
@@ -208,10 +208,13 @@
         nameEl.style.display = 'inline-flex';
 
         try {
-          const text = await readFileAsText(file);
-          const lines = parseInputText(text);
-          textarea.value = lines.join('\n');
-          log(`Loaded ${lines.length} items from ${file.name}`, 'info');
+          const body = new FormData();
+          body.set('file', file);
+          body.set('kind', kind);
+          const data = await apiJson(await fetch('/api/preview', { method: 'POST', body }));
+          textarea.value = data.ids.join('\n');
+          showLogs();
+          log(`Loaded ${data.count} items from ${file.name}`, 'info');
         } catch (err) {
           log(`Failed to read file: ${err.message}`, 'error');
           showToast('Failed to read file', 'error');
@@ -245,15 +248,6 @@
           });
         });
       }
-    });
-  }
-
-  function readFileAsText(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target.result);
-      reader.onerror = () => reject(new Error(reader.error));
-      reader.readAsText(file);
     });
   }
 
@@ -341,183 +335,109 @@
   // ==========================================================================
   // Run / Scrape Logic
   // ==========================================================================
+  const KINDS = { amazon: 'amazon', flipkart: 'flipkart_pid' };
+
   function initRunButtons() {
     elements.amazonRunBtn?.addEventListener('click', () => startScrape('amazon'));
     elements.flipkartRunBtn?.addEventListener('click', () => startScrape('flipkart'));
+    elements.cancelBtn?.addEventListener('click', cancelRun);
+  }
+
+  async function apiJson(response) {
+    let data;
+    try { data = await response.json(); }
+    catch { throw new Error(`The server returned HTTP ${response.status}.`); }
+    if (!response.ok) throw new Error(data.error || data.detail || `HTTP ${response.status}`);
+    return data;
   }
 
   async function startScrape(tabName) {
     const items = validateInput(tabName);
     if (!items) return;
 
-    // Save to history before starting
-    addToHistory(tabName, items.length);
+    const kind = KINDS[tabName];
+    state.kind = kind;
+    state.cancelled = false;
 
-    // Reset UI
     setRunningState(true);
+    hideResults();
     resetProgress();
     showProgress();
-    hideResults();
     clearLogs();
     showLogs();
-
     log(`Starting scrape for ${items.length} ${tabName === 'amazon' ? 'ASINs' : 'PIDs'}`, 'info');
-    log(`Mode: ${tabName}`, 'info');
 
+    let values;
     try {
-      const endpoint = tabName === 'amazon' ? '/api/jobs/amazon' : '/api/jobs/flipkart-pids';
-      const fieldName = tabName === 'amazon' ? 'asins' : 'pids';
-
-      // Send as form-encoded data — FastAPI Form() parser cannot parse JSON bodies
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `${fieldName}=${encodeURIComponent(items.join('\n'))}`
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({ detail: 'Unknown error' }));
-        throw new Error(error.detail || `HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-      state.jobId = data.id;
-
-      // Connect to SSE stream
-      connectSSE(state.jobId);
-
+      const body = new FormData();
+      body.set('kind', kind);
+      body.set(kind === 'amazon' ? 'asins' : 'pids', items.join('\n'));
+      values = (await apiJson(await fetch('/api/cloud/prepare', { method: 'POST', body }))).values;
     } catch (err) {
       log(`Failed to start scrape: ${err.message}`, 'error');
       showToast(`Failed to start: ${err.message}`, 'error');
       setRunningState(false);
       hideProgress();
-    }
-  }
-
-  // ==========================================================================
-  // SSE Connection
-  // ==========================================================================
-  function connectSSE(jobId) {
-    if (state.eventSource) {
-      state.eventSource.close();
+      return;
     }
 
-    state.eventSource = new EventSource(`/api/jobs/${jobId}/events`);
+    updateProgress(0, values.length);
+    showResults();
 
-    state.eventSource.onopen = () => {
-      log('Connected to progress stream', 'info');
-    };
+    const startedAt = Date.now();
+    let preferBrowser = false;
 
-    state.eventSource.addEventListener('log', (event) => {
+    for (const [index, value] of values.entries()) {
+      if (state.cancelled) break;
+      log(`[${index + 1}/${values.length}] ${value}`, 'info');
+
+      let data;
       try {
-        const data = JSON.parse(event.data);
-        log(data.message, 'info');
+        data = await requestProduct(kind, value, preferBrowser);
       } catch (err) {
-        console.error('Failed to parse log event:', err);
+        log(`Could not fetch ${value}: ${err.message}`, 'error');
+        data = { rows: [{ [kind === 'amazon' ? 'ASIN' : 'PID']: value,
+                          Status: 'Error: request failed; retry this product.' }], logs: [] };
       }
-    });
 
-    state.eventSource.addEventListener('row', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        // Backend sends: {"row": row, "done": len(job.rows), "total": job.total}
-        // frontend uses data.row for result rendering, data.done/data.total for progress
-        handleResultEvent(data.row);
-        updateProgressFromRow(data);
-      } catch (err) {
-        console.error('Failed to parse row event:', err);
+      (data.logs || []).forEach(message => log(message, 'info'));
+      // One Amazon page answering only to the browser means the rest will too.
+      if (kind === 'amazon' && data.method === 'browser') {
+        preferBrowser = data.rows.some(row => row.Status === 'Success');
       }
-    });
 
-    state.eventSource.addEventListener('status', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        // Backend sends: job.summary() = {id, kind, label, status, total, done, succeeded, error, ...}
-        // frontend: update total/done from summary, show progress
-        if (data.total > 0) {
-          elements.progressTotal.textContent = formatNumber(data.total);
-        }
-        if (data.done >= 0) {
-          elements.progressCompleted.textContent = formatNumber(data.done);
-          const percent = Math.round((data.done / data.total) * 100);
-          elements.progressBar.style.width = `${percent}%`;
-          elements.progressText.textContent = `${percent}%`;
-        }
-        log(`Status: ${data.status}`, 'info');
-      } catch (err) {
-        console.error('Failed to parse status event:', err);
-      }
-    });
-
-    state.eventSource.addEventListener('end', (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        handleCompleteEvent(data);
-      } catch (err) {
-        console.error('Failed to parse end event:', err);
-      }
-    });
-
-    state.eventSource.onerror = (err) => {
-      if (state.eventSource.readyState === EventSource.CLOSED) {
-        log('Progress stream closed', 'info');
-      } else {
-        log('Progress stream error', 'error');
-      }
-    };
-  }
-
-  function handleProgressEvent(data) {
-    const { completed, total, current_item, speed, eta } = data;
-
-    // Update progress bar
-    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-    elements.progressBar.style.width = `${percent}%`;
-    elements.progressText.textContent = `${percent}%`;
-
-    // Update meta
-    elements.progressCompleted.textContent = formatNumber(completed);
-    elements.progressTotal.textContent = formatNumber(total);
-
-    if (speed) elements.progressSpeed.textContent = `${speed.toFixed(1)}/sec`;
-    if (eta) elements.progressETA.textContent = formatDuration(eta * 1000);
-
-    if (current_item) {
-      log(`Processing: ${current_item}`, 'info');
+      data.rows.forEach(row => {
+        state.results.push(row);
+        renderResultRow(row);
+      });
+      updateProgress(index + 1, values.length, startedAt);
+      setExportsEnabled(true);
     }
-  }
 
-  function handleResultEvent(data) {
-    const result = data.result;
-    state.results.push(result);
-    renderResultRow(result);
-    updateResultsCount();
-    log(`Completed: ${result.id || result.asin || result.pid} - ${result.title ? 'Success' : 'Failed'}`, result.title ? 'success' : 'error');
-  }
-
-  function handleCompleteEvent(data) {
-    log(`Scrape completed: ${data.successful}/${data.total} successful`, 'success');
-    showToast(`Completed: ${data.successful}/${data.total} successful`, 'success');
-    finalizeRun();
-  }
-
-  function handleErrorEvent(data) {
-    log(`Error: ${data.message}`, 'error');
-    showToast(`Error: ${data.message}`, 'error');
-  }
-
-  function finalizeRun() {
+    const ok = state.results.filter(row => row.Status === 'Success').length;
+    const verb = state.cancelled ? 'Cancelled' : 'Completed';
+    log(`${verb}: ${ok}/${state.results.length} successful`, ok ? 'success' : 'warning');
+    showToast(`${verb}: ${ok}/${state.results.length} successful`, ok ? 'success' : 'warning');
     setRunningState(false);
-    state.jobId = null;
+  }
 
-    if (state.eventSource) {
-      state.eventSource.close();
-      state.eventSource = null;
-    }
-
-    if (state.results.length > 0) {
-      showResults();
-      showExports();
+  async function requestProduct(kind, value, preferBrowser) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch('/api/cloud/scrape', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind, value, prefer_browser: preferBrowser })
+        });
+        if (attempt === 0 && [429, 502, 503, 504].includes(response.status)) {
+          log(`Temporary server error for ${value}; retrying.`, 'warning');
+        } else {
+          return await apiJson(response);
+        }
+      } catch (err) {
+        if (attempt || !(err instanceof TypeError)) throw err;
+        log(`Connection interrupted for ${value}; retrying.`, 'warning');
+      }
+      await new Promise(resolve => setTimeout(resolve, 2500));
     }
   }
 
@@ -534,38 +454,52 @@
     elements.progressSection.style.display = 'none';
   }
 
+  function updateProgress(done, total, startedAt) {
+    const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+    elements.progressBar.style.width = `${percent}%`;
+    elements.progressCount.textContent = `${formatNumber(done)} / ${formatNumber(total)}`;
+
+    if (startedAt && done > 0) {
+      const perItem = (Date.now() - startedAt) / done;
+      elements.progressRate.textContent = `${(60000 / perItem).toFixed(1)}/min`;
+      elements.progressETA.textContent = done < total ? formatDuration(perItem * (total - done)) : '—';
+    }
+  }
+
   function resetProgress() {
     elements.progressBar.style.width = '0%';
-    elements.progressText.textContent = '0%';
-    elements.progressCompleted.textContent = '0';
-    elements.progressTotal.textContent = '0';
-    elements.progressSpeed.textContent = '—';
+    elements.progressCount.textContent = '0 / 0';
+    elements.progressRate.textContent = '—';
     elements.progressETA.textContent = '—';
   }
 
   // ==========================================================================
   // Results Rendering
   // ==========================================================================
+  function money(value) {
+    const amount = Number(String(value ?? '').replace(/[^0-9.]/g, ''));
+    return Number.isFinite(amount) && amount > 0 ? amount : null;
+  }
+
+  function discountOf(row) {
+    const price = money(row.Price);
+    const mrp = money(row.MRP);
+    return price && mrp && mrp > price ? `${Math.round((1 - price / mrp) * 100)}%` : null;
+  }
+
   function renderResultRow(result) {
+    const ok = result.Status === 'Success';
+    const cells = [result.ASIN || result.PID, result.Title || result.Name, result.Price, result.MRP,
+                   discountOf(result), result.Rating, result.ReviewCount || result.RatingCount,
+                   result.Stock || (ok ? 'In Stock' : null)]
+      .map(value => createElement('td', {}, [value == null || value === '' ? '—' : String(value)]));
+
     const row = createElement('tr', {}, [
-      createElement('td', { class: 'cell-id' }, [escapeHtml(result.id || result.asin || result.pid || '—')]),
-      createElement('td', { class: 'cell-title' }, [escapeHtml(result.title || '—')]),
-      createElement('td', { class: 'cell-price' }, [escapeHtml(result.price || '—')]),
-      createElement('td', { class: 'cell-rating' }, [escapeHtml(result.rating || '—')]),
-      createElement('td', { class: 'cell-reviews' }, [escapeHtml(result.reviews || '—')]),
-      createElement('td', { class: 'cell-availability' }, [
-        createElement('span', {
-          class: `status-badge ${result.available ? 'status-success' : 'status-error'}`
-        }, [result.available ? 'In Stock' : 'Out of Stock'])
+      createElement('td', { class: 'cell-status' }, [
+        createElement('span', { class: `status-badge ${ok ? 'status-success' : 'status-error'}` },
+                      [result.Status || '—'])
       ]),
-      createElement('td', { class: 'cell-url' }, [
-        result.url ? createElement('a', {
-          href: result.url,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          class: 'btn btn-ghost btn-sm'
-        }, ['View']) : '—'
-      ])
+      ...cells
     ]);
 
     elements.resultsTableBody.appendChild(row);
@@ -581,11 +515,7 @@
     elements.resultsSection.style.display = 'none';
     elements.resultsTableBody.innerHTML = '';
     state.results = [];
-    updateResultsCount();
-  }
-
-  function updateResultsCount() {
-    elements.resultsCount.textContent = `${state.results.length} result${state.results.length !== 1 ? 's' : ''}`;
+    setExportsEnabled(false);
   }
 
   // ==========================================================================
@@ -593,12 +523,17 @@
   // ==========================================================================
   function initExportButtons() {
     elements.exportCsvBtn?.addEventListener('click', () => exportData('csv'));
-    elements.exportExcelBtn?.addEventListener('click', () => exportData('excel'));
-    elements.exportJsonBtn?.addEventListener('click', () => exportData('json'));
+    elements.exportExcelBtn?.addEventListener('click', () => exportData('xlsx'));
+    elements.clearResultsBtn?.addEventListener('click', () => {
+      hideResults();
+      resetProgress();
+      hideProgress();
+    });
   }
 
-  function showExports() {
-    // Export buttons are always visible in the results section
+  function setExportsEnabled(enabled) {
+    if (elements.exportCsvBtn) elements.exportCsvBtn.disabled = !enabled;
+    if (elements.exportExcelBtn) elements.exportExcelBtn.disabled = !enabled;
   }
 
   async function exportData(format) {
@@ -608,69 +543,28 @@
     }
 
     try {
-      let content, mimeType, filename;
-
-      switch (format) {
-        case 'csv':
-          content = resultsToCSV(state.results);
-          mimeType = 'text/csv';
-          filename = `scraper-results-${Date.now()}.csv`;
-          break;
-        case 'excel':
-          // For Excel, we'll generate CSV with .xlsx extension
-          // In a real app, you'd use SheetJS or similar
-          content = resultsToCSV(state.results);
-          mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-          filename = `scraper-results-${Date.now()}.xlsx`;
-          break;
-        case 'json':
-          content = JSON.stringify(state.results, null, 2);
-          mimeType = 'application/json';
-          filename = `scraper-results-${Date.now()}.json`;
-          break;
+      const response = await fetch(`/api/cloud/export/${format}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: state.kind, rows: state.results })
+      });
+      if (!response.ok) {
+        await apiJson(response);
+        return;
       }
 
-      downloadBlob(content, mimeType, filename);
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${state.kind}_results.${format}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
       log(`Exported ${state.results.length} results as ${format.toUpperCase()}`, 'success');
       showToast(`Exported as ${format.toUpperCase()}`, 'success');
-
     } catch (err) {
       log(`Export failed: ${err.message}`, 'error');
       showToast('Export failed', 'error');
     }
-  }
-
-  function resultsToCSV(results) {
-    if (results.length === 0) return '';
-
-    const headers = ['ID', 'Title', 'Price', 'Rating', 'Reviews', 'Availability', 'URL'];
-    const rows = results.map(r => [
-      r.id || r.asin || r.pid || '',
-      r.title || '',
-      r.price || '',
-      r.rating || '',
-      r.reviews || '',
-      r.available ? 'In Stock' : 'Out of Stock',
-      r.url || ''
-    ]);
-
-    const csvRows = [headers, ...rows].map(row =>
-      row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
-    );
-
-    return csvRows.join('\n');
-  }
-
-  function downloadBlob(content, mimeType, filename) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   }
 
   // ==========================================================================
@@ -678,7 +572,6 @@
   // ==========================================================================
   function initLogControls() {
     elements.clearLogsBtn?.addEventListener('click', clearLogs);
-    elements.downloadLogsBtn?.addEventListener('click', downloadLogs);
   }
 
   function log(message, level = 'info') {
@@ -704,17 +597,6 @@
     log('Logs cleared', 'info');
   }
 
-  function downloadLogs() {
-    if (state.logs.length === 0) {
-      showToast('No logs to download', 'warning');
-      return;
-    }
-
-    const content = state.logs.map(l => `[${l.timestamp}] ${l.level.toUpperCase()}: ${l.message}`).join('\n');
-    downloadBlob(content, 'text/plain', `scraper-logs-${Date.now()}.txt`);
-    showToast('Logs downloaded', 'success');
-  }
-
   function showLogs() {
     elements.logsSection.hidden = false;
     elements.logsSection.style.display = 'block';
@@ -723,86 +605,6 @@
   function hideLogs() {
     elements.logsSection.hidden = true;
     elements.logsSection.style.display = 'none';
-  }
-
-  // ==========================================================================
-  // History
-  // ==========================================================================
-  function initHistory() {
-    loadHistory();
-    renderHistory();
-    elements.clearHistoryBtn?.addEventListener('click', clearHistory);
-  }
-
-  function loadHistory() {
-    try {
-      const stored = localStorage.getItem('scraper-history');
-      state.history = stored ? JSON.parse(stored) : [];
-    } catch (e) {
-      state.history = [];
-    }
-  }
-
-  function saveHistory() {
-    localStorage.setItem('scraper-history', JSON.stringify(state.history.slice(0, 50)));
-  }
-
-  function addToHistory(platform, itemCount) {
-    const entry = {
-      id: Date.now(),
-      platform,
-      itemCount,
-      timestamp: new Date().toISOString()
-    };
-    state.history.unshift(entry);
-    saveHistory();
-    renderHistory();
-  }
-
-  function renderHistory() {
-    elements.historyList.innerHTML = '';
-
-    if (state.history.length === 0) {
-      elements.historyList.innerHTML = `
-        <div class="history-empty">
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom: 8px; opacity: 0.5;">
-            <path d="M3 3h18v18H3z"/>
-            <path d="M9 9l6 6M15 9l-6 6"/>
-          </svg>
-          <p>No recent runs</p>
-          <span>Your scrape history will appear here</span>
-        </div>
-      `;
-      return;
-    }
-
-    state.history.slice(0, 10).forEach(entry => {
-      const item = createElement('div', { class: 'history-item' }, [
-        createElement('div', { class: 'history-main' }, [
-          createElement('span', {
-            class: `history-platform ${entry.platform}`
-          }, entry.platform === 'amazon' ? 'Amazon' : 'Flipkart'),
-          createElement('span', { class: 'history-count' }, `${entry.itemCount} items`)
-        ]),
-        createElement('span', { class: 'history-time' }, formatRelativeTime(new Date(entry.timestamp)))
-      ]);
-
-      item.addEventListener('click', () => {
-        switchTab(entry.platform);
-        showToast(`Loaded ${entry.platform} run from ${formatRelativeTime(new Date(entry.timestamp))}`, 'info');
-      });
-
-      elements.historyList.appendChild(item);
-    });
-  }
-
-  function clearHistory() {
-    if (confirm('Clear all history?')) {
-      state.history = [];
-      saveHistory();
-      renderHistory();
-      showToast('History cleared', 'info');
-    }
   }
 
   // ==========================================================================
@@ -908,19 +710,9 @@
   }
 
   function cancelRun() {
-    if (state.eventSource) {
-      state.eventSource.close();
-      state.eventSource = null;
-    }
-
-    if (state.jobId) {
-      fetch(`/api/jobs/${state.jobId}/stop`, { method: 'POST' })
-        .catch(() => {});
-    }
-
-    log('Run cancelled by user', 'warning');
-    showToast('Run cancelled', 'warning');
-    finalizeRun();
+    if (!state.isRunning) return;
+    state.cancelled = true;
+    log('Stop requested — finishing the current product.', 'warning');
   }
 
   // ==========================================================================
@@ -949,29 +741,12 @@
     initRunButtons();
     initExportButtons();
     initLogControls();
-    initHistory();
     initKeyboardShortcuts();
 
     // Load initial state
     switchTab('amazon');
     log('Web Scraper Pro initialized', 'info');
 
-    // Check for saved job in localStorage (for cloud mode persistence)
-    const savedJob = localStorage.getItem('scraper-active-job');
-    if (savedJob) {
-      try {
-        const { jobId, tab } = JSON.parse(savedJob);
-        state.jobId = jobId;
-        switchTab(tab);
-        connectSSE(jobId);
-        setRunningState(true);
-        showProgress();
-        showLogs();
-        log('Resumed previous job', 'info');
-      } catch (e) {
-        localStorage.removeItem('scraper-active-job');
-      }
-    }
 
     // Register SW for offline support
     // registerServiceWorker(); // Uncomment when sw.js exists

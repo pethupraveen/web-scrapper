@@ -1,8 +1,7 @@
-"""Exercise the deployed UI using two fixture rows and real prepare/export APIs."""
+"""Exercise the deployed UI using fixture rows and the real prepare/export APIs."""
 
 import asyncio
 import argparse
-import json
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -24,39 +23,41 @@ async def main(base="https://web-scrapper-umber.vercel.app"):
                 return
             await route.fulfill(json={"rows": [{"ASIN": body["value"], "Status": "Success",
                 "Title": "UI verification fixture", "Price": "₹100", "Rating": "4",
-                "ReviewCount": "10", "Bullets": "Example", "URL": "https://www.amazon.in/"}], "logs": [], "method": "browser"})
+                "ReviewCount": "10", "Bullets": "Example", "URL": "https://www.amazon.in/"}],
+                "logs": [], "method": "browser"})
 
         await page.route("**/api/cloud/scrape", product)
         await page.goto(base, wait_until="networkidle")
-        assert await page.locator('.tab').count() == 2
-        await page.locator('[data-tab="flipkart_pid"]').click()
-        assert await page.locator('#form-flipkart_pid').is_visible()
+
+        assert await page.locator('.demo-tab').count() == 2
+        await page.locator('[data-tab="flipkart"]').click()
+        assert await page.locator('#flipkart-panel').is_visible()
         await page.locator('[data-tab="amazon"]').click()
-        assert await page.locator("#form-amazon input[name=headless]").is_disabled()
-        await page.locator("textarea[name=asins]").fill("B0CHX1W1XY B09G9BL5CD B0BDHWDR12")
-        await page.locator("#form-amazon input[name=min_delay]").fill("0")
-        await page.locator("#form-amazon input[name=max_delay]").fill("0")
-        await page.locator("#form-amazon button[type=submit]").click()
-        await page.wait_for_function("document.querySelector('#conn').textContent === 'done'")
-        assert await page.locator("#body tr").count() == 3
-        assert '2 succeeded' in await page.locator('#run-sub').inner_text()
-        assert 'Continuing with the next product' in await page.locator('#log').inner_text()
+
+        await page.locator("#amazon-asins").fill("B0CHX1W1XY\nB09G9BL5CD\nB0BDHWDR12")
+        await page.locator("#amazon-run").click()
+        await page.wait_for_function(
+            "document.getElementById('progress-count').textContent === '3 / 3'", timeout=60000)
+
+        assert await page.locator("#results-body tr").count() == 3
+        logs = await page.locator("#log-output").inner_text()
+        assert "Completed: 2/3 successful" in logs, logs
+        # The 502 is retried once before the row is marked failed.
+        assert "retrying" in logs, logs
         assert product_requests[0]['prefer_browser'] is False
-        assert all(body['prefer_browser'] for body in product_requests[1:])
+        # One ASIN answering only to the browser switches the rest over.
+        assert all(body['prefer_browser'] for body in product_requests[2:]), product_requests
+
         for format in ("csv", "xlsx"):
             async with page.expect_download() as info:
-                await page.locator(f"#dl-{format}").click()
+                await page.locator(f"#download-{format}").click()
             download = await info.value
             assert await download.failure() is None
             print(f"UI download verified: {format}")
-        await page.reload(wait_until="networkidle")
-        assert await page.locator("#history li").count() == 1
-        history = json.loads(await page.evaluate("localStorage.getItem('web-scrapper-runs-v1')"))
-        assert history[0]["done"] == 3
-        assert history[0]["rows"][2]["ASIN"] == "B0BDHWDR12"
+
         assert not errors, errors
         await page.screenshot(path=str(Path('.vercel') / 'ui-smoke.png'), full_page=True)
-        print("UI batch, history persistence, CSV, Excel and JavaScript checks passed")
+        print("UI batch, retry, CSV, Excel and JavaScript checks passed")
         await browser.close()
 
 
