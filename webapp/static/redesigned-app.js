@@ -158,7 +158,7 @@
     });
   }
 
-  function switchTab(tabName) {
+  function switchTab(tabName, focusInput = true) {
     state.activeTab = tabName;
 
     elements.demoTabs.forEach(tab => {
@@ -181,9 +181,8 @@
       hideLogs();
     }
 
-    // Focus the textarea for the active tab
     const textarea = tabName === 'amazon' ? elements.amazonTextarea : elements.flipkartTextarea;
-    if (textarea) textarea.focus();
+    if (focusInput && textarea) textarea.focus();
   }
 
   // ==========================================================================
@@ -272,12 +271,11 @@
     const lines = parseInputText(textarea.value);
 
     if (lines.length === 0) {
-      showToast('No valid items to preview', 'warning');
+      showToast('Nothing to check yet — paste your product IDs first', 'warning');
       return;
     }
 
-    const preview = lines.slice(0, 10).join(', ') + (lines.length > 10 ? ` ... (+${lines.length - 10} more)` : '');
-    showToast(`Ready to scrape ${lines.length} ${tabName === 'amazon' ? 'ASINs' : 'PIDs'}: ${preview}`, 'info');
+    showToast(`${lines.length} ${tabName === 'amazon' ? 'ASIN' : 'PID'}${lines.length === 1 ? '' : 's'} ready — press Start audit`, 'info');
   }
 
   function validateInput(tabName) {
@@ -285,28 +283,14 @@
     const lines = parseInputText(textarea.value);
 
     if (lines.length === 0) {
-      showToast(`Please enter ${tabName === 'amazon' ? 'ASINs' : 'PIDs'} or upload a file`, 'error');
+      showToast(`Paste your ${tabName === 'amazon' ? 'ASINs' : 'PIDs'} or upload a sheet first`, 'error');
       textarea.focus();
       return null;
     }
 
-    if (lines.length > 5000) {
-      showToast('Maximum 5000 items per run', 'error');
+    if (lines.length > 10000) {
+      showToast('Up to 10,000 products per run — please split the list', 'error');
       return null;
-    }
-
-    // Basic format validation
-    const invalid = lines.filter(line => {
-      if (tabName === 'amazon') {
-        return !/^B[A-Z0-9]{9}$/i.test(line);
-      } else {
-        return !/^[A-Z0-9]{16}$/i.test(line);
-      }
-    });
-
-    if (invalid.length > 0) {
-      const proceed = confirm(`${invalid.length} items appear to have invalid format. Continue anyway?`);
-      if (!proceed) return null;
     }
 
     return lines;
@@ -330,7 +314,7 @@
     fileName.textContent = '';
     fileName.style.display = 'none';
     textarea.focus();
-    log(`Cleared ${tabName} input`, 'info');
+    log('Input cleared', 'info');
   }
 
   // ==========================================================================
@@ -366,7 +350,7 @@
     showProgress();
     clearLogs();
     showLogs();
-    log(`Starting scrape for ${items.length} ${tabName === 'amazon' ? 'ASINs' : 'PIDs'}`, 'info');
+    log(`Checking ${items.length} ${tabName === 'amazon' ? 'ASIN' : 'PID'}${items.length === 1 ? '' : 's'}`, 'info');
 
     let values;
     try {
@@ -375,11 +359,18 @@
       body.set(kind === 'amazon' ? 'asins' : 'pids', items.join('\n'));
       values = (await apiJson(await fetch('/api/cloud/prepare', { method: 'POST', body }))).values;
     } catch (err) {
-      log(`Failed to start scrape: ${err.message}`, 'error');
-      showToast(`Failed to start: ${err.message}`, 'error');
+      log(`Could not start: ${err.message}`, 'error');
+      showToast(`Could not start: ${err.message}`, 'error');
       setRunningState(false);
       hideProgress();
       return;
+    }
+
+    const skipped = items.length - values.length;
+    if (skipped > 0) {
+      const noun = tabName === 'amazon' ? 'ASIN' : 'PID';
+      log(`${skipped} entr${skipped === 1 ? 'y was' : 'ies were'} skipped — not a valid ${noun}, or a duplicate.`, 'warning');
+      showToast(`Checking ${values.length}; ${skipped} skipped as invalid or duplicate`, 'warning');
     }
 
     updateProgress(0, values.length);
@@ -586,6 +577,7 @@
       createElement('span', { class: 'log-message' }, message)
     ]);
 
+    if (level === 'error' && elements.logsSection) elements.logsSection.open = true;
     elements.logOutput.appendChild(line);
     elements.logOutput.scrollTop = elements.logOutput.scrollHeight;
 
@@ -620,17 +612,15 @@
     if (runBtn) {
       runBtn.disabled = running;
       runBtn.setAttribute('aria-busy', running);
-      runBtn.innerHTML = running
-        ? `<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1s" repeatCount="indefinite"/></path></svg> Running...`
-        : `<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 3l9 9-9 9"/></svg> Start Scrape`;
+      runBtn.textContent = running ? 'Checking…' : 'Start audit';
     }
 
     if (clearBtn) clearBtn.disabled = running;
 
     if (elements.cancelBtn) elements.cancelBtn.hidden = !running;
     if (elements.progressTitle) {
-      elements.progressTitle.textContent = running ? 'Scraping in progress…'
-        : state.cancelled ? 'Scrape cancelled' : 'Scrape finished';
+      elements.progressTitle.textContent = running ? 'Checking your products…'
+        : state.cancelled ? 'Audit stopped' : 'Audit finished';
     }
 
     // Disable other tab's run button too
@@ -654,8 +644,12 @@
   function showToast(message, type = 'info') {
     const container = ensureToastContainer();
 
+    // getToastIcon returns markup from our own fixed map, so innerHTML is safe here.
+    const icon = createElement('span', { class: 'toast-icon' });
+    icon.innerHTML = getToastIcon(type);
+
     const toast = createElement('div', { class: `toast toast-${type}` }, [
-      createElement('span', { class: 'toast-icon' }, getToastIcon(type)),
+      icon,
       createElement('span', { class: 'toast-message' }, message),
       createElement('button', { class: 'toast-close', 'aria-label': 'Dismiss' }, [
         createElement('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', width: '16', height: '16' }, [
@@ -750,9 +744,8 @@
     initLogControls();
     initKeyboardShortcuts();
 
-    // Load initial state
-    switchTab('amazon');
-    log('Web Scraper Pro initialized', 'info');
+    switchTab('amazon', false);
+    log('Ready', 'info');
 
 
     // Register SW for offline support

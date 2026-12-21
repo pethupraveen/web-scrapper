@@ -4,13 +4,14 @@ Run it with:  python -m webapp        (or: uvicorn webapp.app:app --reload)
 """
 
 import asyncio
+import hashlib
 import io
 import json
 
 import pandas as pd
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import (
-    FileResponse,
+    HTMLResponse,
     JSONResponse,
     Response,
     StreamingResponse,
@@ -30,9 +31,18 @@ app.include_router(cloud_router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+def _asset_version(name):
+    digest = hashlib.sha1((STATIC_DIR / name).read_bytes()).hexdigest()[:8]
+    return f"/static/{name}?v={digest}"
+
+
 @app.get("/")
 async def index():
-    return FileResponse(STATIC_DIR / "redesigned-index.html")
+    """Stamp the CSS/JS links with a content hash so a redeploy never serves a stale pair."""
+    page = (STATIC_DIR / "redesigned-index.html").read_text(encoding="utf-8")
+    for name in ("redesigned-app.css", "redesigned-app.js"):
+        page = page.replace(f"/static/{name}?v=DEV", _asset_version(name))
+    return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/runtime.js", include_in_schema=False)
