@@ -173,6 +173,13 @@ a:hover { color: var(--color-accent-hover); }
 }
 .btn-outline:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
 
+/* Outline button for the dark Pro section. */
+.btn-outline-light {
+  border-color: #475569;
+  color: #FFFFFF;
+}
+.btn-outline-light:hover:not(:disabled) { border-color: #CBD5E1; background: #1E293B; color: #FFFFFF; }
+
 .btn-ghost { color: var(--color-muted-foreground); }
 .btn-ghost:hover:not(:disabled) { background: var(--color-muted); color: var(--color-primary); }
 
@@ -654,6 +661,8 @@ a:hover { color: var(--color-accent-hover); }
 }
 .pro-ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); }
 .pro-note { margin-top: var(--space-4); font-size: var(--text-sm); color: #94A3B8; }
+.pro-note a { color: #7DD3FC; }
+.pro-note a:hover { color: #BAE6FD; }
 
 /* ---------- Footer ---------- */
 .site-footer {
@@ -663,6 +672,14 @@ a:hover { color: var(--color-accent-hover); }
 }
 .site-footer-inner { display: grid; gap: var(--space-2); }
 .footer-brand { font-size: var(--text-sm); font-weight: 600; color: var(--color-primary); }
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+}
+.footer-links a { display: inline-block; padding: var(--space-2) 0; }
 .footer-note { font-size: var(--text-xs); color: var(--color-muted-foreground); max-width: 48rem; }
 
 /* ---------- Toasts ---------- */
