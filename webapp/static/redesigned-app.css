@@ -373,6 +373,25 @@ a:hover { color: var(--color-accent-hover); }
 .capability p { color: var(--color-muted-foreground); font-size: var(--text-sm); }
 
 /* ---------- Steps ---------- */
+.section-visual {
+  margin: 0 0 var(--space-7);
+}
+.section-visual svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+}
+.section-visual figcaption {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-muted-foreground);
+}
+@media (max-width: 640px) {
+  /* these wide diagrams are unreadable below ~40rem; the text beneath them says the same thing */
+  .section-visual { display: none; }
+}
+
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
