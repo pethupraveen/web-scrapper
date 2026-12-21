@@ -368,12 +368,11 @@
       const endpoint = tabName === 'amazon' ? '/api/jobs/amazon' : '/api/jobs/flipkart-pids';
       const fieldName = tabName === 'amazon' ? 'asins' : 'pids';
 
+      // Send as form-encoded data — FastAPI Form() parser cannot parse JSON bodies
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          [fieldName]: items.join('\n')
-        })
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `${fieldName}=${encodeURIComponent(items.join('\n'))}`
       });
 
       if (!response.ok) {
@@ -421,7 +420,9 @@
     state.eventSource.addEventListener('row', (event) => {
       try {
         const data = JSON.parse(event.data);
-        handleResultEvent(data);
+        // Backend sends: {"row": row, "done": len(job.rows), "total": job.total}
+        // frontend uses data.row for result rendering, data.done/data.total for progress
+        handleResultEvent(data.row);
         updateProgressFromRow(data);
       } catch (err) {
         console.error('Failed to parse row event:', err);
@@ -431,7 +432,18 @@
     state.eventSource.addEventListener('status', (event) => {
       try {
         const data = JSON.parse(event.data);
-        updateProgressFromStatus(data);
+        // Backend sends: job.summary() = {id, kind, label, status, total, done, succeeded, error, ...}
+        // frontend: update total/done from summary, show progress
+        if (data.total > 0) {
+          elements.progressTotal.textContent = formatNumber(data.total);
+        }
+        if (data.done >= 0) {
+          elements.progressCompleted.textContent = formatNumber(data.done);
+          const percent = Math.round((data.done / data.total) * 100);
+          elements.progressBar.style.width = `${percent}%`;
+          elements.progressText.textContent = `${percent}%`;
+        }
+        log(`Status: ${data.status}`, 'info');
       } catch (err) {
         console.error('Failed to parse status event:', err);
       }
@@ -902,7 +914,7 @@
     }
 
     if (state.jobId) {
-      fetch(`/api/jobs/${state.jobId}/cancel`, { method: 'POST' })
+      fetch(`/api/jobs/${state.jobId}/stop`, { method: 'POST' })
         .catch(() => {});
     }
 

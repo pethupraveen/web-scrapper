@@ -63,7 +63,7 @@ async def scrape_cloud_product(kind, value, logs, prefer_browser=False, outcome=
     best_row = None
     if outcome is not None:
         outcome["method"] = "html"
-    if kind == "flipkart_pid":
+    if kind == "flipkart_pid" and not prefer_browser:
         for attempt in range(2):
             try:
                 row = await fetch_flipkart_html(value)
