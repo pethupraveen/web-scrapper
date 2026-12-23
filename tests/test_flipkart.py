@@ -1,7 +1,8 @@
 import json
 import unittest
+from unittest.mock import AsyncMock, patch
 
-from webapp.scrapers import parse_flipkart_html
+from webapp.scrapers import parse_flipkart_html, scrape_flipkart_pid
 
 PID = "ACCH2Z7TQKMYGE3P"
 
@@ -69,3 +70,25 @@ class FlipkartParserTests(unittest.TestCase):
         row = parse_flipkart_html(PID, f'<script type="application/ld+json">{json.dumps(data)}</script>')
         self.assertIsNone(row["Rating"])
         self.assertEqual(row["RatingCount"], "0")
+
+
+class FlipkartBrowserFallbackTests(unittest.IsolatedAsyncioTestCase):
+    async def scrape(self, html):
+        page = AsyncMock()
+        page.content.return_value = html
+        page.title.return_value = "Another Product : Flipkart.com"
+        page.eval_on_selector.return_value = "Another Product\n4.8\n900 ratings\nAdd to cart"
+        page.evaluate.return_value = {"price": "₹1,234", "mrp": "₹2,000"}
+        with patch("webapp.scrapers.asyncio.sleep", AsyncMock()):
+            return await scrape_flipkart_pid(page, PID)
+
+    async def test_a_different_product_is_never_read_from_the_page_text(self):
+        row = await self.scrape(product_page(pid="ACCGZER9NE9KRY4M"))
+        self.assertEqual(row["Status"], "Error: Flipkart returned a different product")
+        self.assertIsNone(row["Name"])
+        self.assertIsNone(row["Price"])
+
+    async def test_page_text_without_a_product_id_is_unverified(self):
+        row = await self.scrape("<title>Another Product : Flipkart.com</title>")
+        self.assertEqual(row["Status"], "Unverified")
+        self.assertEqual(row["Price"], "₹1,234")

@@ -1,4 +1,4 @@
-"""Verify reported ASINs or PIDs on a preview (--vercel) or public deployment."""
+"""Verify reported ASINs or PIDs on a locally running tool; the hosted site no longer scrapes."""
 
 import argparse
 import json
@@ -16,7 +16,7 @@ PIDS = ["ACCGZER9NE9KRY4M", "ACCHB94BWRWUUQTA", "ACCGQ74NAHCVD78T", "ACCH2Z7TQKM
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("--url", default="https://web-scrapper-umber.vercel.app")
+    parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--kind", choices=["amazon", "flipkart_pid"], default="amazon")
     parser.add_argument("--values", nargs="+", help="Override the regression product IDs")
     parser.add_argument("--prefer-browser", action="store_true")

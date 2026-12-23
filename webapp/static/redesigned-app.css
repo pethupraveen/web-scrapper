@@ -593,6 +593,7 @@ a:hover { color: var(--color-accent-hover); }
   white-space: nowrap;
 }
 .status-success { background: var(--color-success-bg); color: var(--color-success); }
+.status-warning { background: #FEF3C7; color: var(--color-warning); }
 .status-error { background: var(--color-destructive-bg); color: var(--color-destructive); }
 
 .demo-exports {

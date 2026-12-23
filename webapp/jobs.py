@@ -6,6 +6,7 @@ import uuid
 from datetime import datetime, timezone
 
 import pandas as pd
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 from . import scrapers
 
@@ -62,17 +63,28 @@ class Job:
     def dataframe(self):
         if not self.rows:
             return pd.DataFrame(columns=self.columns)
-        return pd.DataFrame(self.rows)[self.columns]
+        # Excel rejects control characters, which would lose the whole export.
+        return pd.DataFrame(self.rows)[self.columns].map(
+            lambda value: ILLEGAL_CHARACTERS_RE.sub("", value) if isinstance(value, str) else value)
 
     def to_excel(self):
         buffer = io.BytesIO()
         with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
             self.dataframe().to_excel(writer, index=False, sheet_name="results")
+            # Listing text is third-party input: "=..." must never run as a formula.
+            for row in writer.sheets["results"].iter_rows():
+                for cell in row:
+                    if cell.data_type == "f":
+                        cell.data_type = "s"
         buffer.seek(0)
         return buffer.getvalue()
 
     def to_csv(self):
-        return self.dataframe().to_csv(index=False).encode("utf-8-sig")
+        # CSV has no text type, so a leading quote stops spreadsheets running formulas.
+        frame = self.dataframe().map(
+            lambda value: f"'{value}" if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r"))
+            else value)
+        return frame.to_csv(index=False).encode("utf-8-sig")
 
     def summary(self):
         succeeded = sum(1 for r in self.rows if r.get("Status") == "Success")

@@ -1,4 +1,4 @@
-"""Exercise the deployed UI using fixture rows and the real prepare/export APIs."""
+"""Exercise the local tool with fixture rows, and the hosted page's offline notice."""
 
 import asyncio
 import argparse
@@ -7,7 +7,28 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 
-async def main(base="https://web-scrapper-umber.vercel.app"):
+async def hosted(base="https://web-scrapper-umber.vercel.app"):
+    """The hosted page offers no tool, and every link on it still leads somewhere."""
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        page = await browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        await page.goto(base, wait_until="networkidle")
+        assert await page.locator("#hosted-notice").is_visible()
+        assert await page.locator("#amazon-run").count() == 0
+        broken = await page.evaluate("""[...document.querySelectorAll('a[href^="#"]')]
+            .map(a => a.getAttribute('href')).filter(h => !document.querySelector(h))""")
+        assert not broken, broken
+        response = await page.request.post(f"{base}/api/cloud/scrape",
+                                           data={"kind": "amazon", "value": "B0CHX1W1XY"})
+        assert response.status == 410, response.status
+        assert not errors, errors
+        print("Hosted notice, links and disabled scraping checks passed")
+        await browser.close()
+
+
+async def main(base):
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=True)
         page = await browser.new_page(accept_downloads=True)
@@ -40,6 +61,8 @@ async def main(base="https://web-scrapper-umber.vercel.app"):
             "document.getElementById('progress-count').textContent === '3 / 3'", timeout=60000)
 
         assert await page.locator("#results-body tr").count() == 3
+        # Amazon stock is never read, so it must never be claimed.
+        assert await page.locator("#results-body tr").first.locator("td").last.inner_text() == "—"
         logs = await page.locator("#log-output").inner_text()
         assert "Completed: 2/3 successful" in logs, logs
         # The 502 is retried once before the row is marked failed.
@@ -63,11 +86,10 @@ async def main(base="https://web-scrapper-umber.vercel.app"):
 
 async def run(local=False):
     if not local:
-        return await main()
+        return await hosted()
     import uvicorn
     from webapp import app as app_module
 
-    app_module.CLOUD = True
     server = uvicorn.Server(uvicorn.Config(app_module.app, host="127.0.0.1", port=8765, log_level="error"))
     task = asyncio.create_task(server.serve())
     try:
@@ -76,6 +98,8 @@ async def run(local=False):
                 await task
             await asyncio.sleep(0.05)
         await main("http://127.0.0.1:8765")
+        app_module.CLOUD = True
+        await hosted("http://127.0.0.1:8765")
     finally:
         server.should_exit = True
         await task

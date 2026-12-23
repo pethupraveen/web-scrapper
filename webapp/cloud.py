@@ -81,7 +81,7 @@ async def scrape_cloud_product(kind, value, logs, prefer_browser=False, outcome=
                 row = await fetch_amazon_html(value)
                 if row["Status"] == "Not Found":
                     return row
-                if row["Status"] == "Success":
+                if row["Status"] in scrapers.USABLE_STATUSES:
                     if row.get("Price"):
                         return row
                     best_row = row
@@ -126,7 +126,7 @@ async def scrape_cloud_product(kind, value, logs, prefer_browser=False, outcome=
                         if browser:
                             with suppress(Exception):
                                 await browser.close()
-                if row["Status"] == "Success":
+                if row["Status"] in scrapers.USABLE_STATUSES:
                     if kind != "amazon" or row.get("Price"):
                         return row
                     best_row = row

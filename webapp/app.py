@@ -7,6 +7,7 @@ import asyncio
 import hashlib
 import io
 import json
+import re
 
 import pandas as pd
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
@@ -40,6 +41,9 @@ def _asset_version(name):
 async def index():
     """Stamp the CSS/JS links with a content hash so a redeploy never serves a stale pair."""
     page = (STATIC_DIR / "redesigned-index.html").read_text(encoding="utf-8")
+    drop, keep = ("local", "hosted") if CLOUD else ("hosted", "local")
+    page = re.sub(f"<!-- {drop} -->.*?<!-- /{drop} -->", "", page, flags=re.S)
+    page = re.sub(f"<!-- /?{keep} -->", "", page)
     for name in ("redesigned-app.css", "redesigned-app.js"):
         page = page.replace(f"/static/{name}?v=DEV", _asset_version(name))
     return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
@@ -53,21 +57,25 @@ async def runtime_config():
 
 @app.middleware("http")
 async def cloud_jobs_guard(request: Request, call_next):
+    if CLOUD and request.url.path.startswith(("/api/cloud/", "/api/preview")):
+        # The host's policy and the retailers' terms rule out hosted page reads.
+        return JSONResponse({"error": "The hosted tool is offline while it is being rebuilt."},
+                            status_code=410)
     if CLOUD and request.url.path.startswith("/api/jobs"):
         return JSONResponse({"error": "Hosted runs use /api/cloud endpoints; batch history is saved in your browser."},
                             status_code=409)
     return await call_next(request)
 
 
-# Column names each id type answers to, and the cleaner that validates it.
+# Column names each id type answers to, best match first, and the cleaner that validates it.
 ID_KINDS = {
-    "amazon": ({"asin", "asins", "sku"}, scrapers.clean_asin),
-    "flipkart_pid": ({"fsn_id", "fsn", "pid", "pids", "product_id"}, scrapers.clean_pid),
+    "amazon": (("asin", "asins", "sku"), scrapers.clean_asin),
+    "flipkart_pid": (("fsn_id", "fsn", "pid", "pids", "product_id"), scrapers.clean_pid),
 }
 
 
 def ids_from_upload(filename, raw, kind="amazon"):
-    """Pull the id column out of an uploaded .xlsx/.csv, or fall back to col 0."""
+    """Pull the id column out of an uploaded .xlsx/.csv; a lone column needs no name."""
     names, clean = ID_KINDS[kind]
     buffer = io.BytesIO(raw)
 
@@ -76,14 +84,16 @@ def ids_from_upload(filename, raw, kind="amazon"):
     else:
         df = pd.read_excel(buffer, dtype=str)
 
-    column = next(
-        (c for c in df.columns if str(c).strip().lower() in names),
-        None,
-    )
+    by_name = {str(c).strip().lower(): c for c in df.columns}
+    column = next((by_name[name] for name in names if name in by_name), None)
 
     if column is None:
         if df.empty or not len(df.columns):
             raise HTTPException(400, "That file had no usable columns.")
+        if len(df.columns) > 1:
+            label = "ASIN" if kind == "amazon" else "PID"
+            raise HTTPException(400, f"No {label} column found. Name the column that holds your "
+                                     f"{label}s \"{label}\" and upload the file again.")
         column = df.columns[0]
 
     seen, ids = set(), []

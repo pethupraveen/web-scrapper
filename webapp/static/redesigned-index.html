@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/redesigned-app.css?v=DEV">
-  <script defer src="/static/redesigned-app.js?v=DEV"></script>
+  <!-- local --><script defer src="/static/redesigned-app.js?v=DEV"></script><!-- /local -->
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -27,7 +27,7 @@
         <a href="#problem">The problem</a>
         <a href="#capabilities">What it does</a>
         <a href="#how">How it works</a>
-        <a href="#demo">Try it</a>
+        <!-- local --><a href="#demo">Try it</a><!-- /local -->
       </nav>
       <a href="#pro" class="btn btn-primary site-header-cta">Contact for Pro</a>
     </div>
@@ -47,11 +47,11 @@
             you have your audit list.
           </p>
           <div class="hero-ctas">
-            <a href="#demo" class="btn btn-primary btn-lg">Try it with your own products</a>
+            <!-- local --><a href="#demo" class="btn btn-primary btn-lg">Try it with your own products</a><!-- /local --><!-- hosted --><a href="#pro" class="btn btn-primary btn-lg">Tell me what you need</a><!-- /hosted -->
             <a href="#how" class="btn btn-outline btn-lg">See how it works</a>
           </div>
           <p class="hero-note">
-            No sign-up, no install. The tool on this page is the working tool — not a video or a sandbox.
+<!-- local -->            No sign-up, no install. The tool on this page is the working tool — not a video or a sandbox.<!-- /local --><!-- hosted -->            The live tool is offline while I rebuild it. You can still ask about a custom version.<!-- /hosted -->
           </p>
         </div>
 
@@ -65,7 +65,7 @@
             <li><span class="field-name">MRP &amp; stock</span><span class="field-note">Flipkart listings</span></li>
             <li><span class="field-name">Status</span><span class="field-note">success, not found, or blocked — never a silent gap</span></li>
           </ul>
-          <p class="hero-panel-foot">Exports as <strong>.xlsx</strong> or <strong>.csv</strong>. Up to 10,000 products per run.</p>
+          <p class="hero-panel-foot">Exports as <strong>.xlsx</strong> or <strong>.csv</strong>.<!-- local --> Up to 10,000 products per run.<!-- /local --></p>
         </aside>
       </div>
     </section>
@@ -161,7 +161,7 @@
         <div class="section-head">
           <p class="eyebrow">What it does</p>
           <h2 id="capabilities-heading" class="section-title">A current snapshot of every listing you care about.</h2>
-          <p class="section-lede">These are the things the tool actually does today. Nothing here is a roadmap item.</p>
+          <p class="section-lede"><!-- local -->These are the things the tool actually does today. Nothing here is a roadmap item.<!-- /local --><!-- hosted -->This is what the tool reads and exports.<!-- /hosted --></p>
         </div>
         <div class="capability-grid">
           <article class="capability">
@@ -217,7 +217,7 @@
       <div class="container">
         <div class="section-head">
           <p class="eyebrow">How it works</p>
-          <h2 id="how-heading" class="section-title">Three steps. No technical setup.</h2>
+          <h2 id="how-heading" class="section-title">Three steps.<!-- local --> No technical setup.<!-- /local --></h2>
         </div>
         <figure class="section-visual">
           <svg viewBox="0 0 1000 250" role="img" aria-labelledby="how-visual-title" preserveAspectRatio="xMidYMid meet">
@@ -315,7 +315,7 @@
     <!-- ================= LIVE TOOL ================= -->
     <section id="demo" class="section section-alt" aria-labelledby="demo-heading">
       <div class="container">
-        <div class="section-head">
+<!-- local -->        <div class="section-head">
           <p class="eyebrow">The working tool</p>
           <h2 id="demo-heading" class="section-title">Run it on your own products, right here.</h2>
           <p class="section-lede">
@@ -433,7 +433,18 @@
           A note on honesty: this hosted version runs from a data centre, and Amazon and Flipkart
           sometimes refuse those requests. When that happens the row says so rather than guessing.
           Running it closer to your own network is one of the things a custom setup solves.
-        </p>
+        </p><!-- /local --><!-- hosted -->
+        <div class="section-head" id="hosted-notice">
+          <p class="eyebrow">Being rebuilt</p>
+          <h2 id="demo-heading" class="section-title">The live tool is offline while I rebuild it.</h2>
+          <p class="section-lede">
+            I am working on a version that audits your catalogue from the reports you already download
+            from Amazon and Flipkart. If you need something sooner, tell me what you sell and what you
+            need to see.
+          </p>
+        </div>
+        <a href="#pro" class="btn btn-primary btn-lg">Tell me what you need</a>
+<!-- /hosted -->
       </div>
     </section>
 
@@ -456,8 +467,8 @@
             missing, not be handed a confident blank.
           </p>
           <p>
-            It is now on this page so other sellers facing the same thing can try it. If your
-            business needs more than this does, that is a conversation worth having.
+<!-- local -->            It is now on this page so other sellers facing the same thing can try it. If your
+            business needs more than this does, that is a conversation worth having.<!-- /local --><!-- hosted -->            If your business faces the same problem, that is a conversation worth having.<!-- /hosted -->
           </p>
         </div>
       </div>
@@ -470,7 +481,7 @@
           <p class="eyebrow eyebrow-light">Pro &amp; custom work</p>
           <h2 id="pro-heading" class="section-title">Need a solution shaped around your business?</h2>
           <p class="pro-lede">
-            Every seller's catalogue, reporting and workflow is different. If the tool on this page is
+            Every seller's catalogue, reporting and workflow is different. If this tool is
             close but not quite what your operation needs, tell me what the gap is. Typical
             conversations are about scale, scheduling, the exact columns a team reports on, or
             connecting the output to the sheets and systems already in use.

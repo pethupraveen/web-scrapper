@@ -217,7 +217,7 @@
           log(`Loaded ${data.count} items from ${file.name}`, 'info');
         } catch (err) {
           log(`Failed to read file: ${err.message}`, 'error');
-          showToast('Failed to read file', 'error');
+          showToast(err.message, 'error');
         }
       });
 
@@ -483,12 +483,13 @@
     const ok = result.Status === 'Success';
     const cells = [result.ASIN || result.PID, result.Title || result.Name, result.Price, result.MRP,
                    discountOf(result), result.Rating, result.ReviewCount || result.RatingCount,
-                   result.Stock || (ok ? 'In Stock' : null)]
+                   result.Stock]
       .map(value => createElement('td', {}, [value == null || value === '' ? '—' : String(value)]));
 
+    const badge = ok ? 'status-success' : result.Status === 'Unverified' ? 'status-warning' : 'status-error';
     const row = createElement('tr', {}, [
       createElement('td', { class: 'cell-status' }, [
-        createElement('span', { class: `status-badge ${ok ? 'status-success' : 'status-error'}` },
+        createElement('span', { class: `status-badge ${badge}` },
                       [result.Status || '—'])
       ]),
       ...cells

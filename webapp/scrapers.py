@@ -32,6 +32,10 @@ FLIPKART_PID_COLUMNS = [
     "Price", "MRP", "Stock", "URL",
 ]
 
+# Rows carrying product details. "Unverified" means the page never named the
+# requested id, so the details may belong to another product.
+USABLE_STATUSES = {"Success", "Unverified"}
+
 COLUMNS_BY_KIND = {
     "amazon": AMAZON_COLUMNS,
     "flipkart_pid": FLIPKART_PID_COLUMNS,
@@ -112,6 +116,8 @@ def parse_amazon_html(asin, html):
     product_id = soup.select_one('input#ASIN[value]')
     if product_id and product_id.get("value", "").upper() != asin:
         return blank_row(asin, "Error: Amazon returned a different product")
+    canonical = soup.select_one('link[rel="canonical"][href]')
+    verified = product_id or (canonical and f"/dp/{asin}" in canonical["href"])
 
     price = None
     for selector in PRICE_SELECTORS:
@@ -135,7 +141,7 @@ def parse_amazon_html(asin, html):
         review_count = None
     bullets = [text for li in soup.select("#feature-bullets li")
                if (text := li.get_text(" ", strip=True))]
-    return {"ASIN": asin, "Status": "Success", "Title": title.get_text(strip=True),
+    return {"ASIN": asin, "Status": "Success" if verified else "Unverified", "Title": title.get_text(strip=True),
             "Price": price, "Rating": rating, "ReviewCount": review_count,
             "Bullets": "; ".join(bullets), "URL": f"https://www.amazon.in/dp/{asin}"}
 
@@ -422,7 +428,7 @@ async def scrape_flipkart_pid(page, pid):
         await page.goto(url, wait_until="domcontentloaded", timeout=60000)
 
         structured = parse_flipkart_html(pid, await page.content())
-        if structured["Status"] == "Success":
+        if structured["Status"] == "Success" or "different product" in structured["Status"]:
             return structured
 
         # The buy box hydrates client-side. Wait for it to declare itself one
@@ -438,7 +444,10 @@ async def scrape_flipkart_pid(page, pid):
         body = await page.eval_on_selector("body", "e => e.innerText")
         prices = await page.evaluate(FLIPKART_PRICE_JS)
 
-        return parse_flipkart_page(pid, title, body, prices)
+        row = parse_flipkart_page(pid, title, body, prices)
+        if row["Status"] == "Success":
+            row["Status"] = "Unverified"  # page text never names the pid
+        return row
 
     except Exception as exc:
         return blank_pid_row(pid, f"Error: {exc}")

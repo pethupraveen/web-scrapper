@@ -1,10 +1,12 @@
 """Run with: python -m unittest discover -s tests (requires httpx)."""
 
+import csv
 import io
 import unittest
 from unittest.mock import AsyncMock, patch
 
 import httpx
+import openpyxl
 import pandas as pd
 
 from webapp.app import app
@@ -43,6 +45,64 @@ class CloudApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["rows"], [product])
         browser.close.assert_awaited_once()
+
+    async def upload(self, csv, kind="amazon"):
+        return await self.client.post("/api/preview", data={"kind": kind},
+                                      files={"file": ("ids.csv", csv.encode(), "text/csv")})
+
+    async def test_the_asin_column_wins_over_an_earlier_sku_column(self):
+        response = await self.upload("SKU,ASIN\nSPRIGCASE1,B0CHX1W1XY\nSPRIGCASE2,B09G9BL5CD\n")
+        self.assertEqual(response.json()["ids"], ["B0CHX1W1XY", "B09G9BL5CD"])
+
+    async def test_several_unrecognised_columns_ask_the_user_instead_of_guessing(self):
+        response = await self.upload("Product,Amazon code\nSCREENSHOT,B0CHX1W1XY\n")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("ASIN", response.json()["error"])
+        response = await self.upload("Product,Code\nCase,ACCH2Z7TQKMYGE3P\n", "flipkart_pid")
+        self.assertIn("PID", response.json()["error"])
+
+    async def test_a_single_unlabelled_column_is_still_accepted(self):
+        response = await self.upload("My products\nB0CHX1W1XY\n")
+        self.assertEqual(response.json()["ids"], ["B0CHX1W1XY"])
+
+    async def test_an_unverified_product_keeps_its_details(self):
+        product = {"ASIN": "B0GL2ZGQLX", "Status": "Unverified", "Title": "Example", "Price": "₹499"}
+        with patch("webapp.cloud.fetch_amazon_html", AsyncMock(return_value=product)), \
+                patch("webapp.cloud.launch_browser", AsyncMock()) as launch:
+            response = await self.client.post("/api/cloud/scrape", json={"kind": "amazon", "value": "B0GL2ZGQLX"})
+        self.assertEqual(response.json()["rows"], [product])
+        launch.assert_not_awaited()
+
+    async def test_an_unverified_browser_product_keeps_its_details(self):
+        product = {"PID": "ACCH2Z7TQKMYGE3P", "Status": "Unverified", "Name": "Example", "Price": "₹568"}
+        with patch("webapp.cloud.launch_browser", AsyncMock(return_value=AsyncMock())), \
+                patch("webapp.cloud.scrapers.scrape_flipkart_pid", AsyncMock(return_value=product)):
+            response = await self.client.post("/api/cloud/scrape", json={
+                "kind": "flipkart_pid", "value": product["PID"], "prefer_browser": True})
+        self.assertEqual(response.json()["rows"], [product])
+
+    async def test_hosted_site_never_contacts_a_retailer(self):
+        with patch("webapp.app.CLOUD", True), \
+                patch("webapp.cloud.scrape_cloud_product", AsyncMock(return_value={"Status": "Success"})) as scrape:
+            response = await self.client.post("/api/cloud/scrape", json={"kind": "amazon", "value": "B0GL2ZGQLX"})
+        self.assertEqual(response.status_code, 410)
+        self.assertIn("error", response.json())
+        scrape.assert_not_awaited()
+
+    async def test_hosted_page_shows_the_notice_instead_of_the_tool(self):
+        with patch("webapp.app.CLOUD", True):
+            page = (await self.client.get("/")).text
+        self.assertIn('id="hosted-notice"', page)
+        for gone in ('id="amazon-run"', "redesigned-app.js", "is the working tool", "This is the live tool",
+                     "can try it", "<!-- local -->", "<!-- hosted -->"):
+            self.assertNotIn(gone, page)
+
+    async def test_local_page_keeps_the_tool(self):
+        page = (await self.client.get("/")).text
+        self.assertIn('id="amazon-run"', page)
+        self.assertIn("redesigned-app.js?v=", page)
+        for gone in ('id="hosted-notice"', "<!-- local -->", "<!-- hosted -->"):
+            self.assertNotIn(gone, page)
 
     async def test_cloud_avoids_in_memory_job_api(self):
         with patch("webapp.app.CLOUD", True):
@@ -140,6 +200,26 @@ class CloudApiTests(unittest.IsolatedAsyncioTestCase):
             raw = io.BytesIO(response.content)
             frame = pd.read_csv(raw) if format == "csv" else pd.read_excel(raw)
             self.assertEqual(frame.iloc[0]["Title"], row["Title"])
+
+    async def export(self, format, title):
+        response = await self.client.post(f"/api/cloud/export/{format}", json={
+            "kind": "amazon", "rows": [{"ASIN": "B0CHX1W1XY", "Status": "Success", "Title": title}]})
+        self.assertEqual(response.status_code, 200)
+        return response.content
+
+    async def test_a_formula_in_a_title_stays_text_in_excel(self):
+        title = '=HYPERLINK("http://example.com","Click")'
+        cell = openpyxl.load_workbook(io.BytesIO(await self.export("xlsx", title))).active["C2"]
+        self.assertEqual((cell.data_type, cell.value), ("s", title))
+
+    async def test_a_formula_in_a_title_is_escaped_in_csv(self):
+        for title in ("=1+1", "+1", "-1+1", "@SUM(A1)"):
+            row = next(csv.DictReader(io.StringIO((await self.export("csv", title)).decode("utf-8-sig"))))
+            self.assertEqual(row["Title"], "'" + title)
+
+    async def test_control_characters_do_not_break_the_export(self):
+        cell = openpyxl.load_workbook(io.BytesIO(await self.export("xlsx", "bad\x0btitle"))).active["C2"]
+        self.assertEqual(cell.value, "badtitle")
 
 
 if __name__ == "__main__":

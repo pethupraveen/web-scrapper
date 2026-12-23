@@ -1,11 +1,15 @@
-pandas>=2.0
-openpyxl>=3.1
-beautifulsoup4>=4.12
-playwright>=1.44
+pandas==3.0.3
+openpyxl==3.1.5
+beautifulsoup4==4.15.0
+playwright==1.61.0
 
 # Web tool (webapp/)
-fastapi>=0.110
-uvicorn[standard]>=0.29
-python-multipart>=0.0.9
-brotli>=1.1,<2
-httpx>=0.28,<1
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+python-multipart==0.0.32
+brotli==1.2.1
+httpx==0.28.1
+
+# Indirect, pinned for security fixes
+soupsieve==4.1.6
+certifi==2026.11.20
